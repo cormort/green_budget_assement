@@ -741,9 +741,21 @@
                     📂 Import JSON Data
                 </label>
                 <input type="file" id="importJsonFile" accept=".json" class="hidden">
+                <button id="clearDataButton" class="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 px-8 py-3 text-white font-semibold rounded-lg shadow-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-opacity-50 transition-all hover:shadow-lg">
+                    🗑️ Clear All Data
+                </button>
                 <button id="loadSampleButton" class="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 px-8 py-3 text-white font-semibold rounded-lg shadow-md focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-opacity-50 transition-all hover:shadow-lg">
                     🧪 Load Sample Data
                 </button>
+            </div>
+            <div class="max-w-3xl mx-auto mb-6 text-left bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-lg font-bold text-emerald-700 mb-2">📝 Text Recognition</h3>
+                <p class="text-sm text-slate-600 mb-3">Paste text with one field per paragraph, starting with the field name and a colon (e.g. <code>Net-Zero Emissions Strategy: ...</code>). Country, Organization, Assessor and Date are also recognized.</p>
+                <textarea id="ocrText" class="worksheet-input" style="min-height:180px" placeholder="Country: ...&#10;National Climate/Environmental Strategy: ..."></textarea>
+                <div class="flex flex-wrap gap-3 mt-3">
+                    <button id="loadExampleText" class="bg-amber-500 hover:bg-amber-600 px-5 py-2 text-white font-semibold rounded-lg">🧪 Load Example Text</button>
+                    <button id="recognizeText" class="bg-emerald-600 hover:bg-emerald-700 px-5 py-2 text-white font-semibold rounded-lg">🔍 Recognize &amp; Fill</button>
+                </div>
             </div>
             <button id="exportButton" class="export-btn px-10 py-4 text-white font-bold rounded-xl shadow-lg focus:outline-none focus:ring-4 focus:ring-emerald-300 text-lg">
                 <span id="exportText">🚀 Export Self-Assessment as Word (.docx)</span>
@@ -940,6 +952,57 @@
                 if (textarea) textarea.value = SAMPLE_DATA.assessments[id];
             });
             updateProgressBar();
+        });
+
+        // --- Clear Data ---
+        document.getElementById('clearDataButton').addEventListener('click', function() {
+            if (!confirm('Clear all entries? This cannot be undone.')) return;
+            [wsCountry, wsTopic, wsAssessor].forEach(el => el.value = '');
+            wsDate.valueAsDate = new Date();
+            document.querySelectorAll('textarea.worksheet-input').forEach(ta => ta.value = '');
+            updateProgressBar();
+        });
+
+        // --- Text Recognition ---
+        const ocrText = document.getElementById('ocrText');
+        const META_FIELDS = { 'country': wsCountry, 'organization': wsTopic, 'assessor': wsAssessor, 'date': wsDate };
+        function fieldLabels() {
+            const map = {};
+            Object.keys(META_FIELDS).forEach(k => map[k] = META_FIELDS[k]);
+            document.querySelectorAll('label.sub-label[for]').forEach(l => {
+                const el = document.getElementById(l.getAttribute('for'));
+                if (el) { map[l.textContent.trim().toLowerCase()] = el; map[el.id.toLowerCase()] = el; }
+            });
+            return map;
+        }
+        document.getElementById('loadExampleText').addEventListener('click', function() {
+            const m = SAMPLE_DATA.metadata;
+            const lines = [`Country: ${m.country}`, `Organization: ${m.organization}`, `Assessor: ${m.assessor}`, `Date: ${m.date}`];
+            document.querySelectorAll('label.sub-label[for]').forEach(l => {
+                const v = SAMPLE_DATA.assessments[l.getAttribute('for')];
+                if (v) lines.push(`${l.textContent.trim()}: ${v}`);
+            });
+            ocrText.value = lines.join('\n\n');
+        });
+        document.getElementById('recognizeText').addEventListener('click', function() {
+            const map = fieldLabels();
+            const keys = Object.keys(map).sort((a, b) => b.length - a.length);
+            const found = [];
+            let current = null;
+            ocrText.value.split(/\r?\n/).forEach(line => {
+                const idx = line.indexOf(':');
+                const key = idx > 0 ? line.slice(0, idx).trim().toLowerCase() : null;
+                if (key && map[key]) {
+                    current = { el: map[key], text: line.slice(idx + 1).trim() };
+                    found.push(current);
+                } else if (current && line.trim()) {
+                    current.text += '\n' + line.trim();
+                }
+            });
+            if (!found.length) { alert('No fields recognized. Start each paragraph with a field name followed by a colon.'); return; }
+            found.forEach(f => f.el.value = f.text);
+            updateProgressBar();
+            alert(`✅ Recognized and filled ${found.length} field(s).`);
         });
 
         // --- Word Export Logic ---
