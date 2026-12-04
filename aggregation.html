@@ -192,16 +192,6 @@
             </div>
             <div class="text-center mt-4">
                 <button id="loadSample" class="btn-secondary">🧪 Load Sample Data (3 fictional assessments)</button>
-                <button id="clearDataTop" class="btn-danger">🗑️ Clear All Data</button>
-            </div>
-            <div class="max-w-3xl mx-auto mt-6 text-left bg-white rounded-xl shadow-md p-6">
-                <h3 class="text-lg font-bold text-blue-700 mb-2">📝 Text Recognition</h3>
-                <p class="text-sm text-slate-600 mb-3">Paste one or more assessments as text. Start each paragraph with a field name and a colon (e.g. <code>Country: ...</code>, <code>Net-Zero Emissions Strategy: ...</code>). Separate assessments with a line containing only <code>---</code>.</p>
-                <textarea id="ocrText" class="filter-input w-full" style="min-height:180px" placeholder="Country: ...&#10;Organization: ...&#10;National Climate/Environmental Strategy: ...&#10;---&#10;Country: ..."></textarea>
-                <div class="flex flex-wrap gap-3 mt-3">
-                    <button id="loadExampleText" class="btn-secondary">🧪 Load Example Text</button>
-                    <button id="recognizeText" class="btn-primary">🔍 Recognize &amp; Add</button>
-                </div>
             </div>
         </section>
 
@@ -705,50 +695,6 @@
             renderTable();
         }
         
-        document.getElementById('clearDataTop').addEventListener('click', () => document.getElementById('clearData').click());
-
-        // Text recognition
-        const ocrText = document.getElementById('ocrText');
-        const FIELD_IDS = Object.keys(SAMPLE_DATA[0].assessments);
-        const META_KEYS = ['country', 'organization', 'assessor', 'date'];
-        function labelMap() {
-            const map = {};
-            META_KEYS.forEach(k => map[k] = { meta: k });
-            FIELD_IDS.forEach(id => { map[getFieldName(id).toLowerCase()] = { id }; map[id] = { id }; });
-            return map;
-        }
-        document.getElementById('loadExampleText').addEventListener('click', () => {
-            ocrText.value = SAMPLE_DATA.map(d => {
-                const lines = META_KEYS.map(k => `${k[0].toUpperCase() + k.slice(1)}: ${d.metadata[k]}`);
-                FIELD_IDS.forEach(id => { if (d.assessments[id]) lines.push(`${getFieldName(id)}: ${d.assessments[id]}`); });
-                return lines.join('\n\n');
-            }).join('\n\n---\n\n');
-        });
-        document.getElementById('recognizeText').addEventListener('click', () => {
-            const map = labelMap();
-            let added = 0, fields = 0;
-            ocrText.value.split(/^\s*-{3,}\s*$/m).forEach(block => {
-                const data = { metadata: {}, assessments: {} };
-                let current = null;
-                block.split(/\r?\n/).forEach(line => {
-                    const idx = line.indexOf(':');
-                    const hit = idx > 0 ? map[line.slice(0, idx).trim().toLowerCase()] : null;
-                    if (hit) {
-                        const target = hit.meta ? data.metadata : data.assessments;
-                        current = { target, key: hit.meta || hit.id };
-                        target[current.key] = line.slice(idx + 1).trim();
-                    } else if (current && line.trim()) {
-                        current.target[current.key] += '\n' + line.trim();
-                    }
-                });
-                const n = Object.keys(data.assessments).length;
-                if (n) { processJsonData(data); added++; fields += n; }
-            });
-            if (!added) { alert('No fields recognized. Start each paragraph with a field name followed by a colon.'); return; }
-            updateUI();
-            alert(`✅ Recognized ${added} assessment(s), ${fields} field(s) added.`);
-        });
-
         document.getElementById('clearData').addEventListener('click', () => {
             if (confirm('Are you sure you want to clear all data? This action cannot be undone.')) {
                 allData = [];
