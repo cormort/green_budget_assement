@@ -741,6 +741,9 @@
                     📂 Import JSON Data
                 </label>
                 <input type="file" id="importJsonFile" accept=".json" class="hidden">
+                <button id="loadSampleButton" class="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 px-8 py-3 text-white font-semibold rounded-lg shadow-md focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-opacity-50 transition-all hover:shadow-lg">
+                    🧪 Load Sample Data
+                </button>
             </div>
             <button id="exportButton" class="export-btn px-10 py-4 text-white font-bold rounded-xl shadow-lg focus:outline-none focus:ring-4 focus:ring-emerald-300 text-lg">
                 <span id="exportText">🚀 Export Self-Assessment as Word (.docx)</span>
@@ -882,6 +885,60 @@
                 }
             };
             reader.readAsText(file);
+        });
+
+        // --- Sample Data ---
+        const SAMPLE_DATA = {
+            metadata: { country: 'Sampleland (fictional example)', organization: 'Ministry of Finance', assessor: 'Sample Assessor', date: '2026-01-15' },
+            assessments: {
+                "b1-strategy": "The National Climate Strategy 2030 sets a 55% GHG reduction target versus 2005, fully aligned with the country's updated NDC submitted in 2025.",
+                "b1-netzero": "A Net-Zero 2050 roadmap is legislated, with interim milestones for 2030 and 2040. The central government commits to a net-zero public sector by 2040.",
+                "b1-legal": "Green budgeting is required by an amendment to the Organic Budget Law (2023) and operationalised through an annual Ministry of Finance budget circular.",
+                "b1-governance": "The Ministry of Finance (Budget Directorate) leads, supported by the Ministry of Environment. A Green Budgeting Unit of 6 staff coordinates line ministries.",
+                "b1-decision": "Tagging results are presented to Cabinet during budget negotiations and are used to prioritise capital investments in the Public Investment Programme.",
+                "b1-scope": "Covers capital and discretionary operational spending of central government (approx. 70% of expenditure). Tax expenditures are being added from 2027.",
+                "b1-objectives": "Climate mitigation, climate adaptation and biodiversity are integrated; pollution, water and circular economy objectives are planned for the next phase.",
+                "b2-tagging": "An ex-ante tagging methodology based on the EU Taxonomy classifies budget lines as favourable, unfavourable, mixed or neutral for each objective.",
+                "b2-impact": "Ex-ante environmental impact assessment is mandatory for public projects above EUR 10 million; ex-post evaluation is performed on a sample basis.",
+                "b2-cba": "National CBA guidelines include monetised GHG emissions and air pollution externalities; ecosystem services are valued qualitatively.",
+                "b2-spending-review": "The 2025 spending review on transport included a dedicated climate module assessing the emissions impact of each spending option.",
+                "b2-carbon-pricing": "The country participates in the EU ETS and applies a national carbon tax of EUR 45/tCO2 on non-ETS fuels, plus excise duties on transport fuels.",
+                "b2-shadow-price": "A shadow carbon price rising from EUR 100/tCO2 (2025) to EUR 250/tCO2 (2040) is used in appraisal of major investments.",
+                "b2-carbon-assessment": "Pilot carbon assessments of new spending proposals started in 2026 for the energy and transport ministries.",
+                "b2-carbon-budget": "Five-year sectoral carbon budgets are set by law; the Climate Council reports annually on consistency with the fiscal budget.",
+                "b2-tax-reform": "A 2024 green tax reform shifted taxation from labour to energy and pollution, with revenue partly recycled to low-income households.",
+                "b2-harmful-review": "An annual report quantifies environmentally harmful subsidies (approx. 1.2% of GDP), including fossil fuel tax exemptions.",
+                "b2-green-bonds": "A Sovereign Green Bond Framework (2022) has raised EUR 8 billion. Proceeds are tracked via a dedicated register with annual allocation and impact reports.",
+                "b2-sustainability-loans": "A National Green Investment Fund co-finances municipal renewable energy and building renovation projects.",
+                "b2-macro-fiscal": "Carbon tax revenue paths and transition investment needs are included in the medium-term macroeconomic forecast using a CGE model.",
+                "b2-risk-analysis": "The Fiscal Risk Statement includes a climate chapter covering physical risks (floods, droughts) and transition risks to tax revenue.",
+                "b2-mtef": "Green spending envelopes are shown in the 4-year MTEF, with ceilings for climate-related investment by ministry.",
+                "b3-monitoring": "Line ministries report quarterly on green performance indicators; the Ministry of Finance consolidates results in the budget execution report.",
+                "b3-reporting": "A Green Budget Statement is annexed to the annual budget proposal submitted to Parliament, with an ex-post green budget report.",
+                "b3-oversight": "The Fiscal Council, the independent Climate Council and the Supreme Audit Institution all have roles in reviewing green budget information.",
+                "b3-oversight-tasks": "The SAI audits the tagging methodology; the Climate Council assesses consistency with carbon budgets; the Fiscal Council reviews climate fiscal risks.",
+                "b3-civil": "Annual public consultation on the Green Budget Statement and a parliamentary hearing with environmental NGOs.",
+                "b3-public": "All green budget documents and tagged datasets are published on the open budget portal in machine-readable format.",
+                "b4-performance": "Each budget programme includes at least one green performance indicator (e.g. tCO2 avoided, km of cycling infrastructure), reported annually.",
+                "b4-programme": "Programme budgeting is in place since 2015; green tags are applied at programme and activity level within the existing structure.",
+                "b4-coordination": "An inter-ministerial Green Budgeting Working Group, co-chaired by the Ministries of Finance and Environment, meets quarterly.",
+                "b4-capacity": "Annual training for Ministry of Finance analysts and budget officers in line ministries; a methodological guide is updated each year.",
+                "b4-challenges": "Limited data on sub-national spending, lack of agreed indicators for biodiversity, and limited staff capacity in smaller ministries.",
+                "b4-responses": "Collaboration with the national statistics office on environmental accounts, external expert support, and phased extension of scope."
+            }
+        };
+        document.getElementById('loadSampleButton').addEventListener('click', function() {
+            const hasData = Array.from(document.querySelectorAll('textarea.worksheet-input')).some(ta => ta.value.trim() !== '');
+            if (hasData && !confirm('This will overwrite your current entries with sample data. Continue?')) return;
+            wsCountry.value = SAMPLE_DATA.metadata.country;
+            wsTopic.value = SAMPLE_DATA.metadata.organization;
+            wsAssessor.value = SAMPLE_DATA.metadata.assessor;
+            wsDate.value = SAMPLE_DATA.metadata.date;
+            Object.keys(SAMPLE_DATA.assessments).forEach(id => {
+                const textarea = document.getElementById(id);
+                if (textarea) textarea.value = SAMPLE_DATA.assessments[id];
+            });
+            updateProgressBar();
         });
 
         // --- Word Export Logic ---
